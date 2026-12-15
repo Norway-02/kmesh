@@ -164,8 +164,9 @@ func getLookupTable(cluster *cluster_v2.Cluster, tableSize uint64) ([]int, error
 	clusterName := cluster.GetName()
 	localityLbEps := loadAssignment.GetEndpoints()
 
-	if tableSize == 0 {
-		return nil, fmt.Errorf("maglev table size must be non-zero for cluster:%v", clusterName)
+	// The skip calculation uses tableSize - 1 as its divisor.
+	if tableSize < 2 {
+		return nil, fmt.Errorf("maglev table size must be at least 2 for cluster:%v", clusterName)
 	}
 
 	if len(localityLbEps) == 0 {

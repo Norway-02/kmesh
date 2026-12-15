@@ -50,12 +50,21 @@ func TestGetLookupTable_RespectsRequestedTableSize(t *testing.T) {
 	}
 }
 
-// TestGetLookupTable_RejectsZeroTableSize verifies getLookupTable returns an
-// error instead of panicking with a divide-by-zero when asked for a zero-sized
-// table (e.g. a caller invoking it before InitMaglevMap has set a real size).
-func TestGetLookupTable_RejectsZeroTableSize(t *testing.T) {
+func TestGetLookupTable_RejectsSmallTableSizes(t *testing.T) {
 	cluster := newCluster()
-	if _, err := getLookupTable(cluster, 0); err == nil {
-		t.Fatal("expected an error for zero tableSize, got nil")
+	for _, size := range []uint64{0, 1} {
+		if _, err := getLookupTable(cluster, size); err == nil {
+			t.Errorf("expected an error for table size %d", size)
+		}
+	}
+}
+
+func TestGetLookupTable_MinimumTableSize(t *testing.T) {
+	table, err := getLookupTable(newCluster(), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(table) != 2 || table[0] < 0 || table[1] < 0 {
+		t.Fatalf("expected two assigned slots, got %v", table)
 	}
 }
